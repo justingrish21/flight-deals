@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deals">
+<title>Flight Deals</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1c1c1e; --muted: #6e6e73;
+    --line: #e5e3de; --accent: #0a7d5a; --accent-soft: #e3f3ec; --chip: #ecebe7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113; --card: #1c1c1f; --ink: #f2f2f4; --muted: #9a9aa0;
+      --line: #2c2c30; --accent: #3ccf96; --accent-soft: #15302a; --chip: #26262a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 8px 0 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 28px 0 10px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .chips { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; }
+  .chip {
+    border: 0; background: var(--chip); color: var(--ink); border-radius: 999px;
+    padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .chip.on { background: var(--ink); color: var(--bg); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px; margin-bottom: 10px;
+  }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .route { font-weight: 600; font-size: 17px; }
+  .price { font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .was { color: var(--muted); font-size: 13px; text-decoration: line-through; margin-left: 6px; }
+  .badge {
+    display: inline-block; background: var(--accent-soft); color: var(--accent);
+    font-weight: 600; font-size: 13px; border-radius: 6px; padding: 2px 8px;
+  }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .links { display: flex; gap: 8px; margin-top: 12px; }
+  .links a {
+    flex: 1; text-align: center; text-decoration: none; font-size: 14px; font-weight: 600;
+    padding: 9px 0; border-radius: 10px; background: var(--chip); color: var(--ink);
+  }
+  .links a.primary { background: var(--accent); color: #fff; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Flight Deals</h1>
+  <div class="sub" id="updated">Loading…</div>
+  <div class="chips" id="chips"></div>
+  <section id="watch"></section>
+  <h2>Deals right now</h2>
+  <section id="deals"></section>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"}) : "";
+const stops = n => n === 0 ? "Nonstop" : `${n} stop${n > 1 ? "s" : ""}`;
+let data, filter = "ALL";
+
+function links(f) {
+  return `<div class="links">
+    <a class="primary" href="${esc(f.google)}" target="_blank" rel="noopener">Google Flights</a>
+    ${f.aviasales ? `<a href="${esc(f.aviasales)}" target="_blank" rel="noopener">Aviasales</a>` : ""}
+  </div>`;
+}
+
+function render() {
+  const deals = data.deals.filter(d => filter === "ALL" || d.origin === filter);
+  document.getElementById("deals").innerHTML = deals.length ? deals.map(d => `
+    <div class="card">
+      <div class="row">
+        <div class="route">${esc(d.origin)} → ${esc(d.dest_name || d.dest)}</div>
+        <span class="badge">${esc(d.pct_off)}% off</span>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <div><span class="price">$${esc(d.price)}</span><span class="was">$${esc(d.typical)}</span></div>
+      </div>
+      <div class="meta">${fmtDate(d.dep)} – ${fmtDate(d.ret)} · ${esc(d.nights)} nights · ${stops(d.stops)} · ${esc(d.airline)}</div>
+      ${links(d)}
+    </div>`).join("") : `<div class="empty">No deals this round. You'll get a push when one shows up.</div>`;
+
+  document.getElementById("chips").innerHTML = ["ALL", ...data.origins].map(o =>
+    `<button class="chip ${o === filter ? "on" : ""}" data-o="${esc(o)}">${o === "ALL" ? "All airports" : esc(o)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => { filter = b.dataset.o; render(); });
+}
+
+function renderWatch() {
+  const w = data.watch || [];
+  if (!w.length) return;
+  document.getElementById("watch").innerHTML = `<h2>Watching</h2>` + w.map(x => {
+    const b = x.best;
+    if (!b) return `<div class="card"><div class="route">${esc(x.name)}</div><div class="meta">No fares in your window yet.</div></div>`;
+    return `<div class="card">
+      <div class="row"><div class="route">${esc(x.name)}</div><span class="price">$${esc(b.price)}</span></div>
+      <div class="meta">From ${esc(b.origin)} · ${fmtDate(b.dep)} – ${fmtDate(b.ret)} · ${stops(b.stops)} · lowest seen $${esc(x.lowest)}${x.target ? ` · target $${esc(x.target)}` : ""}</div>
+      ${links(b)}
+    </div>`;
+  }).join("");
+}
+
+fetch("deals.json?" + Date.now()).then(r => r.json()).then(j => {
+  data = j;
+  document.getElementById("updated").textContent =
+    "Updated " + new Date(j.updated).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+  renderWatch();
+  render();
+}).catch(() => {
+  document.getElementById("updated").textContent = "No data yet. Run the workflow once.";
+});
+</script>
+</body>
+</html>

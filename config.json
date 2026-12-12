@@ -1,0 +1,23 @@
+{
+  "origins": ["DTW", "GRR", "TVC"],
+  "months_ahead": 6,
+  "drop_pct": 0.35,
+  "min_samples": 4,
+  "max_price": 900,
+  "max_stops": 1,
+  "min_nights": 3,
+  "max_nights": 14,
+  "only_destinations": [],
+  "exclude_destinations": [],
+  "watchlist": [
+    {
+      "name": "Punta Cana - March trip",
+      "destination": "PUJ",
+      "origins": ["DTW", "GRR", "TVC"],
+      "window_start": "2027-03-08",
+      "window_end": "2027-03-14",
+      "min_nights": 4,
+      "target_price": null
+    }
+  ]
+}
