@@ -15,6 +15,10 @@ Checks the cheapest round-trip fares from DTW, GRR and TVC every 3 hours. It com
 
 To test pushes from your computer: `NTFY_TOPIC=your-topic python3 tracker.py --test-notify`
 
+## The app
+
+The deals page is a full app: a deal feed with filters, a map, deal pages and a watchlist. Tapping a push opens that deal's page, and **Book flight** takes you to Google Flights for those exact dates. Add it to your home screen from Safari (Share → Add to Home Screen) and it opens full-screen like a normal app. Destination photos come from Wikipedia.
+
 ## Tuning (`config.json`)
 
 | Setting | What it does |

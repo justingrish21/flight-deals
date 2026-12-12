@@ -26,10 +26,24 @@ DOCS = ROOT / "docs"
 API = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
 CITIES_URL = "https://api.travelpayouts.com/data/en/cities.json"
 AIRPORTS_URL = "https://api.travelpayouts.com/data/en/airports.json"
+COUNTRIES_URL = "https://api.travelpayouts.com/data/en/countries.json"
 TOKEN = os.environ.get("TRAVELPAYOUTS_TOKEN", "")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 HISTORY_DAYS = 90
 REALERT_DROP = 0.05  # re-alert the same flight only if it drops another 5%
+STEAL_PCT = 50       # deals this far under normal get the "Steal" badge
+RECENT_MAX = 40      # alerted deals kept so a push still opens after the feed moves on
+
+
+def page_url():
+    """The GitHub Pages address of this repo, so a push can open the app."""
+    if os.environ.get("PAGE_URL"):
+        return os.environ["PAGE_URL"].rstrip("/") + "/"
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if "/" not in repo:
+        return ""
+    owner, name = repo.split("/", 1)
+    return f"https://{owner.lower()}.github.io/{name}/"
 
 
 # ---------- small helpers ----------
@@ -97,24 +111,33 @@ def nights(dep, ret):
 
 # ---------- place names ----------
 
-def place_names():
-    """IATA code -> readable city name, cached in data/places.json."""
-    path = DATA / "places.json"
-    names = load(path, {})
-    if names:
-        return names
+def place_info():
+    """IATA code -> {name, country, lat, lon}, cached in data/places_v2.json."""
+    path = DATA / "places_v2.json"
+    places = load(path, {})
+    if places:
+        return places
     try:
+        countries = {c.get("code"): c.get("name") for c in get_json(COUNTRIES_URL, 60)}
         for c in get_json(CITIES_URL, 60):
-            if c.get("code") and c.get("name"):
-                names[c["code"]] = c["name"]
+            if not (c.get("code") and c.get("name")):
+                continue
+            coords = c.get("coordinates") or {}
+            places[c["code"]] = {
+                "name": c["name"],
+                "country": countries.get(c.get("country_code"), ""),
+                "lat": coords.get("lat"),
+                "lon": coords.get("lon"),
+            }
         for a in get_json(AIRPORTS_URL, 60):
-            city = names.get(a.get("city_code"))
+            city = places.get(a.get("city_code"))
             if a.get("code") and city:
-                names.setdefault(a["code"], city)
-        save(path, names)
+                places.setdefault(a["code"], city)
+        save(path, places)
+        (DATA / "places.json").unlink(missing_ok=True)  # old names-only cache
     except Exception as e:  # names are cosmetic; never fail the run over them
         print(f"  could not load place names: {e}", file=sys.stderr)
-    return names
+    return places
 
 
 # ---------- offers ----------
@@ -292,8 +315,27 @@ def notify(title, message, click):
         print(f"  push failed: {e}", file=sys.stderr)
 
 
-def city(names, code):
-    return names.get(code, code)
+def city(places, code):
+    return (places.get(code) or {}).get("name", code)
+
+
+def deal_id(f):
+    return f"{f['origin']}-{f['dest']}-{f['dep']}-{f['ret'] or 'ow'}"
+
+
+def enrich(f, places):
+    """Add the display fields the app needs."""
+    p = places.get(f["dest"]) or places.get(f["dest_airport"]) or {}
+    f["id"] = deal_id(f)
+    f["dest_name"] = p.get("name") or f["dest"]
+    f["country"] = p.get("country", "")
+    f["lat"], f["lon"] = p.get("lat"), p.get("lon")
+    f["origin_name"] = city(places, f["origin"])
+    f["google"] = google_flights(f)
+    f["aviasales"] = aviasales(f)
+    if "pct_off" in f:
+        f["steal"] = f["pct_off"] >= STEAL_PCT
+    return f
 
 
 def deal_text(d, names):
@@ -309,7 +351,7 @@ def main():
     args = set(sys.argv[1:])
     if "--test-notify" in args:
         notify("Deal tracker is connected", "Pushes from your flight tracker will show up here.",
-               "https://www.google.com/travel/flights")
+               page_url() or "https://www.google.com/travel/flights")
         return
     if not TOKEN:
         sys.exit("Set the TRAVELPAYOUTS_TOKEN environment variable first.")
@@ -317,10 +359,13 @@ def main():
 
     cfg = load(ROOT / "config.json", None)
     today = dt.date.today()
-    names = place_names()
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+    places = place_info()
+    app = page_url()
     history = load(DATA / "history.json", {})
     alerted = load(DATA / "alerted.json", {})
     watch_state = load(DATA / "watch.json", {})
+    recent = load(DATA / "recent.json", [])
 
     offers = scan(cfg, today)
     print(f"{len(offers)} fares fetched")
@@ -330,45 +375,50 @@ def main():
 
     # forget alerts for trips that already departed
     alerted = {k: v for k, v in alerted.items() if k.split("|")[1] >= today.isoformat()}
+    recent = [r for r in recent if r["dep"] >= today.isoformat()]
+
+    def open_url(f):
+        return f"{app}#deal/{f['id']}" if app else f["google"]
 
     for d in deals:
-        d["dest_name"] = city(names, d["dest"])
-        d["origin_name"] = city(names, d["origin"])
-        d["google"] = google_flights(d)
-        d["aviasales"] = aviasales(d)
+        enrich(d, places)
+        d["found_at"] = now
         k = flight_key(d)
         prev = alerted.get(k)
         title = f"{d['pct_off']}% off: {d['origin']} -> {d['dest_name']}"
-        print(f"DEAL  {title}  {deal_text(d, names)}")
+        print(f"DEAL  {title}  {deal_text(d, places)}")
         if dry or (prev is not None and d["price"] > prev * (1 - REALERT_DROP)):
             continue
-        notify(title, deal_text(d, names), d["google"])
+        notify(title, deal_text(d, places), open_url(d))
         alerted[k] = d["price"]
+        recent = [r for r in recent if r["id"] != d["id"]]
+        recent.insert(0, {**d, "alerted_at": now})
 
     for w in watch:
         b = w.get("best")
         if not b:
             print(f"WATCH {w['name']}: no fares in window yet")
             continue
-        b["google"], b["aviasales"] = google_flights(b), aviasales(b)
-        b["dest_name"] = city(names, b["dest"])
+        enrich(b, places)
         print(f"WATCH {w['name']}: ${b['price']} from {b['origin']} "
               f"{b['dep']} to {b['ret']} (lowest seen ${w['lowest']})")
         if w.get("alert") and not dry:
             notify(f"Price drop: {w['name']}",
                    f"${b['price']} from {b['origin']}, {b['dep']} to {b['ret']}"
-                   f" ({b['nights']} nights). Lowest seen so far.", b["google"])
+                   f" ({b['nights']} nights). Lowest seen so far.", open_url(b))
 
     if dry:
         return
     save(DATA / "history.json", history)
     save(DATA / "alerted.json", alerted)
     save(DATA / "watch.json", watch_state)
+    save(DATA / "recent.json", recent[:RECENT_MAX])
     save(DOCS / "deals.json", {
-        "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+        "updated": now,
         "origins": cfg["origins"],
         "deals": deals,
         "watch": watch,
+        "recent": recent[:RECENT_MAX],
     })
 
 
