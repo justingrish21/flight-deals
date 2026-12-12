@@ -1,0 +1,54 @@
+{
+ "deals": [
+  {
+   "airline": "F9",
+   "aviasales": "https://www.aviasales.com/search/DTW3001NYC12021?t=F918013276801801353720000434DTWATLEWR18024687001802476680000133JFKDTW_5b7b3209ab31b110525bce017b1f4873_12688&search_date=11122026&expected_price_uuid=01a266cc-779e-8031-6849-3c86c2a4deb4&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=-r6OWuDRLM_yqssWSX5E-A&origin_airports=0&destination_airports=1&expected_price_source=share&expected_price_currency=usd&expected_price=153",
+   "dep": "2027-01-30",
+   "dest": "NYC",
+   "dest_airport": "EWR",
+   "dest_name": "New York",
+   "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20EWR%20on%202027-01-30%20through%202027-02-12",
+   "link": "/search/DTW3001NYC12021?t=F918013276801801353720000434DTWATLEWR18024687001802476680000133JFKDTW_5b7b3209ab31b110525bce017b1f4873_12688&search_date=11122026&expected_price_uuid=01a266cc-779e-8031-6849-3c86c2a4deb4&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=-r6OWuDRLM_yqssWSX5E-A&origin_airports=0&destination_airports=1&expected_price_source=share&expected_price_currency=usd&expected_price=153",
+   "nights": 13,
+   "origin": "DTT",
+   "origin_airport": "DTW",
+   "origin_name": "Detroit",
+   "pct_off": 55,
+   "price": 153,
+   "ret": "2027-02-12",
+   "stops": 1,
+   "typical": 342
+  },
+  {
+   "airline": "LH",
+   "aviasales": "https://www.aviasales.com/search/DTW1101IST20011?t=LH17996835001799777400001085DTWFRAIST18004719001800540900001630ISTFRADTW_1ccd1950a66b9c5b18622c9b8c6054aa_69266&search_date=06122026&expected_price_uuid=01a24d36-c0f6-8040-2c4e-fe76afd539d9&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=YOogFB86V03sfVLnpR7F_Q&origin_airports=0&destination_airports=1&expected_price_source=share&expected_price_currency=usd&expected_price=835",
+   "dep": "2027-01-11",
+   "dest": "IST",
+   "dest_airport": "IST",
+   "dest_name": "Istanbul",
+   "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20IST%20on%202027-01-11%20through%202027-01-20",
+   "link": "/search/DTW1101IST20011?t=LH17996835001799777400001085DTWFRAIST18004719001800540900001630ISTFRADTW_1ccd1950a66b9c5b18622c9b8c6054aa_69266&search_date=06122026&expected_price_uuid=01a24d36-c0f6-8040-2c4e-fe76afd539d9&static_fare_key=TY%7CP1%7CH1%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=YOogFB86V03sfVLnpR7F_Q&origin_airports=0&destination_airports=1&expected_price_source=share&expected_price_currency=usd&expected_price=835",
+   "nights": 9,
+   "origin": "DTT",
+   "origin_airport": "DTW",
+   "origin_name": "Detroit",
+   "pct_off": 53,
+   "price": 835,
+   "ret": "2027-01-20",
+   "stops": 1,
+   "typical": 1775
+  }
+ ],
+ "origins": [
+  "DTW",
+  "GRR",
+  "TVC"
+ ],
+ "updated": "2026-12-12T19:40+00:00",
+ "watch": [
+  {
+   "best": null,
+   "name": "Punta Cana - March trip"
+  }
+ ]
+}
