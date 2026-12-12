@@ -5,132 +5,143 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Deals">
-<meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f5f7">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <title>Flight Deals</title>
 <style>
   :root {
-    --bg: #f5f4f0; --card: #ffffff; --ink: #18181b; --muted: #71717a; --line: #e7e5e0;
-    --accent: #0b7a57; --accent-ink: #ffffff; --soft: #e2f2eb; --steal: #d9480f; --steal-soft: #fdeee6;
-    --chip: #ebe9e4; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06);
-    --tabbar: rgba(255,255,255,.86);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f0f11; --card: #1a1a1d; --ink: #f4f4f5; --muted: #a1a1aa; --line: #2a2a2e;
-      --accent: #34c98e; --accent-ink: #062418; --soft: #12302a; --steal: #ff8a4c; --steal-soft: #3a1d10;
-      --chip: #232327; --shadow: none; --tabbar: rgba(22,22,25,.86);
-    }
+    --bg: #f4f5f7; --sheet: #f4f5f7; --card: #ffffff; --ink: #15171a; --muted: #7b8089; --faint: #b4b8bf;
+    --line: #e6e8ec; --green: #1fa64a; --blue: #3a6cf4; --blue-2: #2f5be0;
+    --yellow: #f3c623; --orange: #f39a2b; --red: #e5484d; --chip: #e9ebef;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 14px rgba(16,24,40,.06);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  body { font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; }
-  a { color: inherit; }
-  .screen { display: none; min-height: 100vh; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); max-width: 560px; margin: 0 auto; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  .screen { display: none; min-height: 100vh; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px); max-width: 560px; margin: 0 auto; }
   .screen.on { display: block; }
-  h1 { font-size: 32px; letter-spacing: -0.025em; margin: 6px 0 2px; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 4px 0 2px; }
   .sub { color: var(--muted); font-size: 14px; }
-  .section { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 26px 2px 10px; }
+  .section { font-size: 17px; font-weight: 600; margin: 26px 2px 10px; }
 
-  /* filters */
-  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 16px -16px 4px; padding: 0 16px; scrollbar-width: none; }
+  /* chips */
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 0; padding: 0 16px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: none; border: 0; background: var(--chip); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; }
-  .chip.on { background: var(--ink); color: var(--bg); }
+  .chip.on { background: var(--ink); color: #fff; }
 
-  /* deal cards */
-  .card { display: block; text-decoration: none; background: var(--card); border-radius: 20px; overflow: hidden; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); cursor: pointer; }
-  .photo { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #2b7a78, #3a506b); background-size: cover; background-position: center; }
-  .photo .badge { position: absolute; top: 12px; left: 12px; }
-  .photo .from { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; backdrop-filter: blur(6px); }
-  .photo .city { position: absolute; left: 14px; bottom: 12px; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
-  .photo .city b { display: block; font-size: 24px; letter-spacing: -0.02em; }
-  .photo .city span { font-size: 14px; opacity: .92; }
-  .photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 55%); pointer-events: none; }
-  .photo > * { z-index: 1; }
-  .body { padding: 14px 16px 16px; }
-  .pricing { display: flex; align-items: baseline; gap: 8px; }
-  .price { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .was { color: var(--muted); text-decoration: line-through; font-size: 15px; }
-  .rt { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
-  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--soft); color: var(--accent); }
-  .badge.steal { background: var(--steal); color: #fff; }
+  /* feed card */
+  .card { display: block; background: var(--card); border-radius: 22px; overflow: hidden; margin-bottom: 14px; box-shadow: var(--shadow); cursor: pointer; }
+  .card .photo { position: relative; aspect-ratio: 16 / 10; }
+  .photo, .hero, .thumb { background: linear-gradient(160deg, #6d8fd6, #e2a3a8 70%, #f6c89f); background-size: cover; background-position: center; }
+  .card .photo .heart { position: absolute; top: 12px; right: 12px; }
+  .card .info { padding: 14px 16px 16px; }
+  .card .name { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+  .prices { display: flex; align-items: baseline; gap: 7px; margin-top: 3px; }
+  .now { color: var(--green); font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .old { color: var(--faint); text-decoration: line-through; font-size: 15px; font-weight: 500; }
+  .line { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .line svg { width: 15px; height: 15px; flex: none; }
+  .pill { display: inline-block; background: var(--green); color: #fff; font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; }
+  .pill.fair { background: var(--orange); }
+  .card .pill { position: absolute; left: 12px; bottom: 12px; }
 
-  /* list rows (watching / recent) */
-  .row { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 10px; cursor: pointer; text-decoration: none; }
-  .thumb { width: 56px; height: 56px; border-radius: 12px; flex: none; background: linear-gradient(135deg, #2b7a78, #3a506b); background-size: cover; background-position: center; }
+  /* round glass buttons */
+  .glass { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.88); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .glass svg { width: 20px; height: 20px; }
+  .glass.saved svg { fill: var(--red); stroke: var(--red); }
+
+  /* rows */
+  .row { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 16px; padding: 12px; margin-bottom: 10px; cursor: pointer; box-shadow: var(--shadow); }
+  .thumb { width: 58px; height: 58px; border-radius: 12px; flex: none; }
   .row .t { font-weight: 600; }
-  .row .m { color: var(--muted); font-size: 13px; }
-  .row .p { margin-left: auto; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .row .p small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  .row .m { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .row .p { margin-left: auto; text-align: right; }
+  .row .p .now { font-size: 17px; }
+  .row .p small { display: block; color: var(--faint); font-size: 12px; text-decoration: line-through; }
   .empty { color: var(--muted); text-align: center; padding: 36px 12px; }
 
-  /* detail */
-  #detail { padding: 0 0 calc(env(safe-area-inset-bottom) + 120px); max-width: 560px; }
-  .hero { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, #2b7a78, #3a506b); background-size: cover; background-position: center; }
-  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0) 50%, rgba(0,0,0,.25)); }
-  .hero .back { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: 14px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 20px; backdrop-filter: blur(8px); cursor: pointer; }
-  .hero .city { position: absolute; z-index: 1; left: 18px; bottom: 16px; color: #fff; }
-  .hero .city b { display: block; font-size: 34px; letter-spacing: -0.025em; line-height: 1.1; }
-  .hero .city span { opacity: .92; }
-  .dbody { padding: 18px 16px; }
-  .bigprice { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  .bigprice .price { font-size: 40px; }
-  .save { margin-top: 6px; color: var(--accent); font-weight: 600; }
-  .facts { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-top: 18px; }
-  .fact { display: flex; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .fact:last-child { border-bottom: 0; }
-  .fact span:first-child { color: var(--muted); }
-  .note { margin-top: 14px; font-size: 13px; color: var(--muted); }
-  .cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px); background: var(--tabbar); backdrop-filter: blur(16px); border-top: 1px solid var(--line); z-index: 20; }
-  .cta .in { max-width: 528px; margin: 0 auto; display: flex; gap: 10px; }
-  .btn { flex: 1; text-align: center; text-decoration: none; font-weight: 700; padding: 15px 0; border-radius: 14px; background: var(--chip); border: 0; cursor: pointer; }
-  .btn.primary { flex: 2; background: var(--accent); color: var(--accent-ink); }
+  /* deal screen */
+  #detail { padding: 0 0 calc(env(safe-area-inset-bottom) + 110px); max-width: 560px; background: var(--sheet); }
+  .hero { position: relative; height: 31vh; min-height: 220px; max-height: 320px; }
+  .hero .top { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 14px; right: 14px; display: flex; justify-content: space-between; z-index: 2; }
+  .dsheet { position: relative; margin-top: -26px; background: var(--sheet); border-radius: 30px 30px 0 0; padding: 22px 16px 10px; }
+  .dsheet h2 { margin: 0; font-size: 23px; font-weight: 600; letter-spacing: -0.015em; }
+  .dsheet .prices .now { font-size: 19px; }
+  .dsheet .old { font-size: 17px; }
+  .scale { margin: 18px 0 6px; }
+  .bar { position: relative; height: 8px; margin-top: 12px; display: flex; gap: 4px; }
+  .bar span { height: 100%; border-radius: 999px; }
+  .bar .g { background: var(--green); }
+  .bar .y { background: linear-gradient(90deg, #8fd14f, var(--yellow) 45%, var(--orange)); }
+  .bar .r { background: var(--red); }
+  .bar .dot { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .ticks { position: relative; height: 18px; margin-top: 8px; font-size: 12px; color: var(--faint); }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+  .legh { margin: 24px 2px 4px; font-weight: 600; font-size: 16px; }
+  .legh span { color: var(--muted); font-weight: 500; }
+  .carrier { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; margin: 4px 2px 10px; }
+  .carrier img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; background: #fff; }
+  .leg { background: var(--card); border-radius: 18px; padding: 16px 16px 16px 44px; position: relative; box-shadow: var(--shadow); }
+  .leg::before { content: ""; position: absolute; left: 22px; top: 24px; bottom: 24px; width: 2px; background: var(--line); }
+  .stop { position: relative; }
+  .stop::before { content: ""; position: absolute; left: -27px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--faint); }
+  .stop b { font-size: 15px; font-weight: 600; }
+  .stop div { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .dur { color: var(--faint); font-size: 13px; margin: 14px 0; }
+  .note { margin: 18px 2px 0; font-size: 13px; color: var(--muted); }
+  .bookbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(244,245,247,.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px); }
+  .bookbar .in { max-width: 528px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+  .bookbar b { font-size: 21px; display: block; font-variant-numeric: tabular-nums; }
+  .bookbar small { color: var(--muted); font-size: 13px; }
+  .book { background: linear-gradient(180deg, var(--blue), var(--blue-2)); color: #fff; font-weight: 600; font-size: 16px; padding: 14px 0; width: 46%; text-align: center; border-radius: 999px; box-shadow: 0 4px 14px rgba(58,108,244,.35); }
 
   /* map */
   #map-screen { padding-left: 0; padding-right: 0; max-width: none; }
-  #map-screen h1, #map-screen .chips { padding-left: 16px; }
-  #map { height: calc(100vh - 210px); margin-top: 12px; }
-  .pin { background: var(--ink); color: var(--bg); font-weight: 700; font-size: 12px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); transform: translate(-50%, -50%); display: inline-block; }
-  .pin.steal { background: var(--steal); color: #fff; }
+  #map-screen h1, #map-screen .sub { padding-left: 16px; }
+  #map { height: calc(100vh - 200px); margin-top: 12px; }
+  .pin { background: #fff; color: var(--green); font-weight: 700; font-size: 12px; padding: 5px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.22); transform: translate(-50%, -50%); display: inline-block; }
   .leaflet-div-icon { background: none; border: 0; }
 
   /* tab bar */
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--tabbar); backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(255,255,255,.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar .in { max-width: 560px; margin: 0 auto; display: flex; }
-  .tab { flex: 1; border: 0; background: none; padding: 9px 0 7px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tab { flex: 1; border: 0; background: none; padding: 9px 0 7px; font-size: 11px; font-weight: 600; color: var(--faint); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .tab svg { width: 24px; height: 24px; }
-  .tab.on { color: var(--accent); }
+  .tab.on { color: var(--blue); }
   body.detail-open .tabbar { display: none; }
 </style>
 </head>
 <body>
 
 <section class="screen on" id="deals-screen">
-  <h1>Flight Deals</h1>
+  <h1>Deals</h1>
   <div class="sub" id="updated">Loading…</div>
   <div class="chips" id="origin-chips"></div>
   <div class="chips" id="sort-chips"></div>
-  <div id="feed" style="margin-top:14px"></div>
+  <div id="feed" style="margin-top:16px"></div>
 </section>
 
 <section class="screen" id="map-screen">
   <h1>Map</h1>
-  <div class="sub" style="padding-left:16px">Tap a price to open the deal</div>
+  <div class="sub">Tap a price to see the deal</div>
   <div id="map"></div>
 </section>
 
 <section class="screen" id="watch-screen">
-  <h1>Watching</h1>
-  <div class="sub">Trips you're tracking, plus every deal you've been alerted about</div>
+  <h1>Watchlist</h1>
+  <div class="sub">Trips you're tracking and deals you saved</div>
+  <div class="section">Tracking</div>
   <div id="watchlist"></div>
+  <div class="section">Saved</div>
+  <div id="saved"></div>
   <div class="section">Recent alerts</div>
   <div id="recent"></div>
 </section>
@@ -145,8 +156,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
     Map</button>
   <button class="tab" data-tab="watch">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-    Watching</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>
+    Watchlist</button>
 </div></nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -155,105 +166,115 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"}) : "";
 const fmtWhen = iso => iso ? new Date(iso).toLocaleString("en-US", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
-const stops = n => n === 0 ? "Nonstop" : `${n} stop${n > 1 ? "s" : ""}`;
+const stopsTxt = n => n === 0 ? "Nonstop" : `${n} stop${n > 1 ? "s" : ""}`;
 const money = n => "$" + Number(n).toLocaleString("en-US");
+const ICON = {
+  cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+  plane: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`,
+  back: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
+  heart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></svg>`,
+};
 
 let data = {deals: [], watch: [], recent: [], origins: []};
 let origin = "ALL", sort = "pct";
-let currentTab = "deals";
+
+/* ---------- saved deals (this phone only) ---------- */
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("saved") || "{}"); } catch (e) {}
+const isSaved = id => id in saved;
+function toggleSave(d) {
+  if (isSaved(d.id)) delete saved[d.id]; else saved[d.id] = {...d, saved_at: new Date().toISOString()};
+  try { localStorage.setItem("saved", JSON.stringify(saved)); } catch (e) {}
+  document.querySelectorAll("[data-heart]").forEach(b => { if (b.dataset.heart === d.id) b.classList.toggle("saved", isSaved(d.id)); });
+  renderWatch();
+}
+const heartBtn = d => `<button class="glass heart ${isSaved(d.id) ? "saved" : ""}" data-heart="${esc(d.id)}" aria-label="Save">${ICON.heart}</button>`;
+function wireHearts(root) {
+  root.querySelectorAll("[data-heart]").forEach(b => b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const d = allDeals().get(b.dataset.heart);
+    if (d) toggleSave(d);
+  });
+}
 
 /* ---------- destination photos (Wikipedia, cached) ---------- */
 const photoCache = {};
-try { Object.assign(photoCache, JSON.parse(localStorage.getItem("photos") || "{}")); } catch (e) {}
-function photoFor(d) {
-  const key = d.dest_name + "|" + (d.country || "");
-  if (key in photoCache) return Promise.resolve(photoCache[key]);
-  const q = encodeURIComponent(`${d.dest_name} ${d.country || ""} city`);
-  const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=900&format=json&origin=*`;
+try { Object.assign(photoCache, JSON.parse(localStorage.getItem("photos2") || "{}")); } catch (e) {}
+function photoFor(name) {
+  if (name in photoCache) return Promise.resolve(photoCache[name]);
+  const q = encodeURIComponent(name.split(",")[0] + " skyline city");
+  const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=1000&format=json&origin=*`;
   return fetch(url).then(r => r.json()).then(j => {
     const page = Object.values((j.query || {}).pages || {})[0];
     const src = page && page.thumbnail ? page.thumbnail.source : "";
-    photoCache[key] = src;
-    try { localStorage.setItem("photos", JSON.stringify(photoCache)); } catch (e) {}
+    photoCache[name] = src;
+    try { localStorage.setItem("photos2", JSON.stringify(photoCache)); } catch (e) {}
     return src;
   }).catch(() => "");
 }
 function hydratePhotos(root) {
   root.querySelectorAll("[data-photo]").forEach(el => {
-    const d = JSON.parse(el.dataset.photo);
-    photoFor(d).then(src => { if (src) el.style.backgroundImage = `url("${src}")`; });
+    photoFor(el.dataset.photo).then(src => { if (src) el.style.backgroundImage = `url("${src}")`; });
   });
 }
-const photoAttr = d => `data-photo='${esc(JSON.stringify({dest_name: d.dest_name, country: d.country}))}'`;
 
 /* ---------- lookups ---------- */
 function allDeals() {
-  const seen = new Map();
-  for (const d of [...data.deals, ...(data.recent || []), ...data.watch.map(w => w.best).filter(Boolean)])
-    if (!seen.has(d.id)) seen.set(d.id, d);
-  return seen;
+  const m = new Map();
+  const add = d => { if (d && d.id && !m.has(d.id)) m.set(d.id, d); };
+  data.deals.forEach(add);
+  data.watch.forEach(w => add(w.best));
+  (data.recent || []).forEach(add);
+  Object.values(saved).forEach(add);
+  return m;
 }
 const isLive = id => data.deals.some(d => d.id === id) || data.watch.some(w => w.best && w.best.id === id);
+const verdict = d => d.steal || (d.good && d.price <= d.good) ? "steal" : "fair";
+const pillText = d => verdict(d) === "steal" ? `${money(d.price)} is a steal`
+  : d.lowest && d.price <= d.lowest ? "Lowest price seen" : `${money(d.price)} is a good price`;
 
 /* ---------- feed ---------- */
-function badge(d) {
-  if (d.steal) return `<span class="badge steal">🔥 Steal · ${esc(d.pct_off)}% off</span>`;
-  if (d.pct_off) return `<span class="badge">${esc(d.pct_off)}% off</span>`;
-  return "";
-}
 function dealCard(d) {
   return `<a class="card" href="#deal/${encodeURIComponent(d.id)}">
-    <div class="photo" ${photoAttr(d)}>
-      ${badge(d)}
-      <span class="from">from ${esc(d.origin_airport || d.origin)}</span>
-      <div class="city"><b>${esc(d.dest_name)}</b><span>${esc(d.country)}</span></div>
-    </div>
-    <div class="body">
-      <div class="pricing"><span class="price">${money(d.price)}</span>${d.typical ? `<span class="was">${money(d.typical)}</span>` : ""}<span class="rt">round trip</span></div>
-      <div class="meta">${fmtDate(d.dep)} – ${fmtDate(d.ret)} · ${esc(d.nights)} nights · ${stops(d.stops)}</div>
+    <div class="photo" data-photo="${esc(d.dest_name)}">${heartBtn(d)}<span class="pill ${verdict(d) === "steal" ? "" : "fair"}">${esc(pillText(d))}</span></div>
+    <div class="info">
+      <div class="name">${esc(d.dest_name)}</div>
+      <div class="prices"><span class="now">${money(d.price)}</span>${d.typical ? `<span class="old">${money(d.typical)}</span>` : ""}</div>
+      <div class="line">${ICON.cal}${fmtDate(d.dep)} – ${fmtDate(d.ret)} · ${stopsTxt(d.stops)} from ${esc(d.origin_airport || d.origin)}</div>
     </div>
   </a>`;
 }
 function renderFeed() {
-  const origins = ["ALL", ...data.origins];
-  $("#origin-chips").innerHTML = origins.map(o =>
+  $("#origin-chips").innerHTML = ["ALL", ...data.origins].map(o =>
     `<button class="chip ${o === origin ? "on" : ""}" data-o="${esc(o)}">${o === "ALL" ? "All airports" : esc(o)}</button>`).join("");
-  const sorts = [["pct", "Biggest drop"], ["price", "Cheapest"], ["soon", "Soonest"], ["nonstop", "Nonstop"]];
-  $("#sort-chips").innerHTML = sorts.map(([k, label]) =>
-    `<button class="chip ${k === sort ? "on" : ""}" data-s="${k}">${label}</button>`).join("");
+  $("#sort-chips").innerHTML = [["pct", "Biggest drop"], ["price", "Cheapest"], ["soon", "Soonest"], ["nonstop", "Nonstop"]].map(([k, l]) =>
+    `<button class="chip ${k === sort ? "on" : ""}" data-s="${k}">${l}</button>`).join("");
   document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { origin = b.dataset.o; renderFeed(); });
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sort = b.dataset.s; renderFeed(); });
-
-  const airportMatch = d => origin === "ALL" || d.origin === origin || d.origin_airport === origin
-    || (origin === "DTW" && d.origin === "DTT");
-  let list = data.deals.filter(airportMatch);
+  const match = d => origin === "ALL" || d.origin_airport === origin || d.origin === origin || (origin === "DTW" && d.origin === "DTT");
+  let list = data.deals.filter(match);
   if (sort === "nonstop") list = list.filter(d => d.stops === 0);
-  list.sort(sort === "price" ? (a, b) => a.price - b.price
-          : sort === "soon" ? (a, b) => a.dep.localeCompare(b.dep)
-          : (a, b) => b.pct_off - a.pct_off);
+  list.sort(sort === "price" ? (a, b) => a.price - b.price : sort === "soon" ? (a, b) => a.dep.localeCompare(b.dep) : (a, b) => b.pct_off - a.pct_off);
   $("#feed").innerHTML = list.length ? list.map(dealCard).join("")
-    : `<div class="empty">No deals right now${origin !== "ALL" ? " from " + esc(origin) : ""}.<br>You'll get a push the moment one shows up.</div>`;
-  hydratePhotos($("#feed"));
+    : `<div class="empty">No deals right now${origin !== "ALL" ? " from " + esc(origin) : ""}.<br>You'll get a notification the moment one drops.</div>`;
+  hydratePhotos($("#feed")); wireHearts($("#feed"));
 }
 
-/* ---------- watching ---------- */
-function rowHtml(d, title, sub, right) {
-  return `<a class="row" href="#deal/${encodeURIComponent(d.id)}">
-    <div class="thumb" ${photoAttr(d)}></div>
-    <div><div class="t">${title}</div><div class="m">${sub}</div></div>
-    <div class="p">${right}</div></a>`;
-}
+/* ---------- watchlist ---------- */
+const rowHtml = (d, title, sub) => `<a class="row" href="#deal/${encodeURIComponent(d.id)}">
+  <div class="thumb" data-photo="${esc(d.dest_name)}"></div>
+  <div><div class="t">${title}</div><div class="m">${sub}</div></div>
+  <div class="p"><div class="now">${money(d.price)}</div>${d.typical ? `<small>${money(d.typical)}</small>` : ""}</div></a>`;
 function renderWatch() {
-  $("#watchlist").innerHTML = data.watch.length ? data.watch.map(w => {
-    const b = w.best;
-    if (!b) return `<div class="row"><div class="thumb"></div><div><div class="t">${esc(w.name)}</div><div class="m">No fares found in your dates yet</div></div></div>`;
-    return rowHtml(b, esc(w.name), `${esc(b.origin_airport || b.origin)} · ${fmtDate(b.dep)} – ${fmtDate(b.ret)} · ${stops(b.stops)}`,
-      `${money(b.price)}<small>low ${money(w.lowest)}</small>`);
-  }).join("") : `<div class="empty">Nothing on your watchlist. Add trips in config.json.</div>`;
-  const recent = data.recent || [];
-  $("#recent").innerHTML = recent.length ? recent.map(d =>
-    rowHtml(d, `${esc(d.dest_name)}`, `${esc(d.origin_airport || d.origin)} · ${fmtDate(d.dep)} – ${fmtDate(d.ret)} · alerted ${fmtWhen(d.alerted_at)}`,
-      `${money(d.price)}<small>${esc(d.pct_off)}% off</small>`)).join("")
+  $("#watchlist").innerHTML = data.watch.length ? data.watch.map(w => w.best
+    ? rowHtml(w.best, esc(w.name), `${esc(w.best.origin_airport)} · ${fmtDate(w.best.dep)} – ${fmtDate(w.best.ret)} · low ${money(w.lowest)}`)
+    : `<div class="row"><div class="thumb"></div><div><div class="t">${esc(w.name)}</div><div class="m">No fares in your dates yet</div></div></div>`).join("")
+    : `<div class="empty">Add trips to track in config.json.</div>`;
+  const sv = Object.values(saved).sort((a, b) => b.saved_at.localeCompare(a.saved_at));
+  $("#saved").innerHTML = sv.length ? sv.map(d => rowHtml(d, esc(d.dest_name), `${esc(d.origin_airport)} · ${fmtDate(d.dep)} – ${fmtDate(d.ret)}`)).join("")
+    : `<div class="empty">Tap the heart on a deal to save it.</div>`;
+  const rc = data.recent || [];
+  $("#recent").innerHTML = rc.length ? rc.map(d => rowHtml(d, esc(d.dest_name), `${esc(d.origin_airport)} · ${fmtDate(d.dep)} – ${fmtDate(d.ret)} · ${fmtWhen(d.alerted_at)}`)).join("")
     : `<div class="empty">No alerts yet.</div>`;
   hydratePhotos($("#watch-screen"));
 }
@@ -263,80 +284,88 @@ let map, layer;
 function renderMap() {
   if (!window.L) { $("#map").innerHTML = `<div class="empty">Map couldn't load.</div>`; return; }
   if (!map) {
-    map = L.map("map", {zoomControl: false, attributionControl: true}).setView([30, -40], 2);
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {
-      attribution: "© OpenStreetMap © CARTO", subdomains: "abcd", maxZoom: 12,
-    }).addTo(map);
+    map = L.map("map", {zoomControl: false}).setView([30, -40], 2);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      {attribution: "© OpenStreetMap © CARTO", subdomains: "abcd", maxZoom: 12}).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
   layer.clearLayers();
-  const pts = [];
-  const best = new Map();  // cheapest deal per destination
+  const best = new Map(), pts = [];
   for (const d of data.deals) if (d.lat != null && (!best.has(d.dest) || d.price < best.get(d.dest).price)) best.set(d.dest, d);
   for (const d of best.values()) {
-    const icon = L.divIcon({html: `<span class="pin ${d.steal ? "steal" : ""}">${money(d.price)}</span>`, iconSize: [0, 0]});
-    L.marker([d.lat, d.lon], {icon}).on("click", () => location.hash = "deal/" + encodeURIComponent(d.id)).addTo(layer);
+    L.marker([d.lat, d.lon], {icon: L.divIcon({html: `<span class="pin">${money(d.price)}</span>`, iconSize: [0, 0]})})
+      .on("click", () => location.hash = "deal/" + encodeURIComponent(d.id)).addTo(layer);
     pts.push([d.lat, d.lon]);
   }
   setTimeout(() => {
     map.invalidateSize();
     if (pts.length > 1) map.fitBounds(pts, {padding: [50, 50], maxZoom: 5});
-    else if (pts.length === 1) map.setView(pts[0], 4);
+    else if (pts.length) map.setView(pts[0], 4);
   }, 50);
 }
 
-/* ---------- deal detail ---------- */
+/* ---------- deal screen ---------- */
+function scaleHtml(d) {
+  if (!d.typical || !d.good || !d.high) return "";
+  const lo = Math.min(d.price, d.good) * 0.8, hi = d.high * 1.18, span = hi - lo;
+  const pos = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
+  const gW = pos(d.good), yW = pos(d.high) - gW, rW = 100 - pos(d.high);
+  return `<div class="scale">
+    <span class="pill">${esc(pillText(d))}</span>
+    <div class="bar"><span class="g" style="width:${gW}%"></span><span class="y" style="width:${yW}%"></span><span class="r" style="width:${rW}%"></span>
+      <i class="dot" style="left:${pos(d.price)}%"></i></div>
+    <div class="ticks"><span style="left:${gW}%">${money(d.good)}</span><span style="left:${pos(d.high)}%">${money(d.high)}</span></div>
+  </div>`;
+}
+function legHtml(title, l, d) {
+  if (!l) return "";
+  const place = code => code === (d.dest_airport || d.dest) ? `${esc(d.city || d.dest_name)} (${esc(code)})` : `${esc(d.origin_name || code)} (${esc(code)})`;
+  const logo = d.airline ? `<img src="https://pics.avs.io/64/64/${esc(d.airline)}.png" alt="" onerror="this.remove()">` : "";
+  return `<div class="legh">${title}${l.date ? ` <span>· ${esc(l.date)}</span>` : ""}</div>
+    <div class="carrier">${logo}${esc(d.airline_name || d.airline || "")} · ${stopsTxt(l.stops || 0)}</div>
+    <div class="leg">
+      <div class="stop"><b>${esc(l.from)}${l.depart ? " · " + esc(l.depart) : ""}</b><div>${place(l.from)}</div></div>
+      <div class="dur">${esc(l.duration || "")}</div>
+      <div class="stop"><b>${esc(l.to)}${l.arrive ? " · " + esc(l.arrive) : ""}${l.next_day ? ` <span style="color:var(--orange)">+${l.next_day}</span>` : ""}</b><div>${place(l.to)}</div></div>
+    </div>`;
+}
 function renderDetail(id) {
   const d = allDeals().get(id);
   if (!d) {
-    $("#detail").innerHTML = `<div class="dbody" style="padding-top:calc(env(safe-area-inset-top) + 24px)">
-      <h1>Deal not found</h1><p class="sub">This fare has expired or the trip already left.</p>
-      <a class="btn primary" style="display:block;margin-top:20px" href="#">See current deals</a></div>`;
+    $("#detail").innerHTML = `<div class="dsheet" style="margin-top:0;padding-top:calc(env(safe-area-inset-top) + 30px)">
+      <h2>This deal is gone</h2><p class="sub">The fare expired or the trip already left.</p>
+      <a class="book" style="display:block;width:100%;margin-top:22px" href="#">See today's deals</a></div>`;
     return;
   }
   const live = isLive(id);
-  const saved = d.typical ? d.typical - d.price : 0;
   $("#detail").innerHTML = `
-    <div class="hero" ${photoAttr(d)}>
-      <button class="back" aria-label="Back" onclick="history.length > 1 ? history.back() : (location.hash = '')">‹</button>
-      <div class="city"><b>${esc(d.dest_name)}</b><span>${esc(d.country)}</span></div>
+    <div class="hero" data-photo="${esc(d.dest_name)}">
+      <div class="top"><button class="glass" id="back" aria-label="Back">${ICON.back}</button>${heartBtn(d)}</div>
     </div>
-    <div class="dbody">
-      ${badge(d)}
-      <div class="bigprice" style="margin-top:10px"><span class="price">${money(d.price)}</span>${d.typical ? `<span class="was">${money(d.typical)}</span>` : ""}</div>
-      ${saved > 0 ? `<div class="save">${money(saved)} under the usual round-trip price</div>` : ""}
-      <div class="facts">
-        <div class="fact"><span>From</span><span>${esc(d.origin_name || d.origin)} (${esc(d.origin_airport || d.origin)})</span></div>
-        <div class="fact"><span>To</span><span>${esc(d.dest_name)} (${esc(d.dest_airport || d.dest)})</span></div>
-        <div class="fact"><span>Depart</span><span>${fmtDate(d.dep)}</span></div>
-        <div class="fact"><span>Return</span><span>${fmtDate(d.ret)}</span></div>
-        <div class="fact"><span>Trip length</span><span>${esc(d.nights)} nights</span></div>
-        <div class="fact"><span>Stops</span><span>${stops(d.stops)}</span></div>
-        ${d.airline ? `<div class="fact"><span>Airline</span><span>${esc(d.airline)}</span></div>` : ""}
-      </div>
-      <div class="note">${live ? "Still available as of" : "Found"} ${fmtWhen(live ? data.updated : (d.alerted_at || d.found_at))}.
-        Prices move fast. Check nearby dates on Google Flights if this exact fare is gone.</div>
+    <div class="dsheet">
+      <h2>${esc(d.dest_name)}</h2>
+      <div class="prices"><span class="now">${money(d.price)}</span>${d.typical ? `<span class="old">${money(d.typical)}</span>` : ""}</div>
+      <div class="line">${ICON.cal}${fmtDate(d.dep)} – ${fmtDate(d.ret)} · ${esc(d.nights)} nights</div>
+      <div class="line">${ICON.plane}Round trip from ${esc(d.origin_name || d.origin)} (${esc(d.origin_airport || d.origin)})</div>
+      ${scaleHtml(d) || `<div class="scale"><span class="pill">${esc(pillText(d))}</span></div>`}
+      ${legHtml("Depart", d.out, d)}
+      ${legHtml("Return", d.back, d)}
+      ${d.blurb ? `<div class="note" style="font-size:15px;color:var(--ink)">${esc(d.blurb)}</div>` : ""}
+      <div class="note">${live ? "Price checked" : "Found"} ${fmtWhen(live ? data.updated : (d.alerted_at || d.found_at))}. Fares change fast, so book soon if it works for you.</div>
     </div>
-    <div class="cta"><div class="in">
-      <a class="btn primary" href="${esc(d.google)}" target="_blank" rel="noopener">Book flight</a>
-      ${d.aviasales ? `<a class="btn" href="${esc(d.aviasales)}" target="_blank" rel="noopener">Aviasales</a>` : ""}
-      <button class="btn" id="share" aria-label="Share">Share</button>
+    <div class="bookbar"><div class="in">
+      <div><b>${money(d.price)}</b><small>Round trip</small></div>
+      <a class="book" href="${esc(d.google)}" target="_blank" rel="noopener">Book</a>
     </div></div>`;
-  hydratePhotos($("#detail"));
-  $("#share").onclick = () => {
-    const text = `${money(d.price)} round trip ${d.origin_airport || d.origin} → ${d.dest_name}, ${fmtDate(d.dep)}–${fmtDate(d.ret)}`;
-    if (navigator.share) navigator.share({title: "Flight deal", text, url: location.href}).catch(() => {});
-    else navigator.clipboard && navigator.clipboard.writeText(text + " " + location.href);
-  };
+  hydratePhotos($("#detail")); wireHearts($("#detail"));
+  $("#back").onclick = () => cameFromApp ? history.back() : (location.hash = "");
 }
 
 /* ---------- routing ---------- */
+let cameFromApp = false;
 function show(tab) {
-  currentTab = tab;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
-  for (const [t, el] of [["deals", "#deals-screen"], ["map", "#map-screen"], ["watch", "#watch-screen"]])
-    $(el).classList.toggle("on", t === tab);
+  for (const [t, el] of [["deals", "#deals-screen"], ["map", "#map-screen"], ["watch", "#watch-screen"]]) $(el).classList.toggle("on", t === tab);
   $("#detail").classList.remove("on");
   document.body.classList.remove("detail-open");
   if (tab === "map") renderMap();
@@ -350,6 +379,7 @@ function route() {
     renderDetail(h.slice(5));
     window.scrollTo(0, 0);
   } else {
+    cameFromApp = true;
     show(["map", "watch"].includes(h) ? h : "deals");
   }
 }
@@ -359,13 +389,8 @@ window.addEventListener("hashchange", route);
 fetch("deals.json?" + Date.now()).then(r => r.json()).then(j => {
   data = Object.assign({deals: [], watch: [], recent: [], origins: []}, j);
   $("#updated").textContent = "Updated " + fmtWhen(j.updated);
-  renderFeed();
-  renderWatch();
-  route();
-}).catch(() => {
-  $("#updated").textContent = "No data yet. Run the workflow once.";
-  route();
-});
+  renderFeed(); renderWatch(); route();
+}).catch(() => { $("#updated").textContent = "No data yet. Run the workflow once."; route(); });
 </script>
 </body>
 </html>

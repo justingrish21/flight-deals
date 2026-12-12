@@ -19,6 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -27,6 +28,7 @@ API = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates"
 CITIES_URL = "https://api.travelpayouts.com/data/en/cities.json"
 AIRPORTS_URL = "https://api.travelpayouts.com/data/en/airports.json"
 COUNTRIES_URL = "https://api.travelpayouts.com/data/en/countries.json"
+AIRLINES_URL = "https://api.travelpayouts.com/data/en/airlines.json"
 TOKEN = os.environ.get("TRAVELPAYOUTS_TOKEN", "")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 HISTORY_DAYS = 90
@@ -112,8 +114,8 @@ def nights(dep, ret):
 # ---------- place names ----------
 
 def place_info():
-    """IATA code -> {name, country, lat, lon}, cached in data/places_v2.json."""
-    path = DATA / "places_v2.json"
+    """IATA code -> {name, country, lat, lon, tz}, cached in data/places_v3.json."""
+    path = DATA / "places_v3.json"
     places = load(path, {})
     if places:
         return places
@@ -128,16 +130,35 @@ def place_info():
                 "country": countries.get(c.get("country_code"), ""),
                 "lat": coords.get("lat"),
                 "lon": coords.get("lon"),
+                "tz": c.get("time_zone") or "",
             }
         for a in get_json(AIRPORTS_URL, 60):
             city = places.get(a.get("city_code"))
             if a.get("code") and city:
-                places.setdefault(a["code"], city)
+                places.setdefault(a["code"], {**city, "airport": a.get("name") or ""})
         save(path, places)
-        (DATA / "places.json").unlink(missing_ok=True)  # old names-only cache
+        for old in ("places.json", "places_v2.json"):  # older caches
+            (DATA / old).unlink(missing_ok=True)
     except Exception as e:  # names are cosmetic; never fail the run over them
         print(f"  could not load place names: {e}", file=sys.stderr)
     return places
+
+
+def airline_names():
+    """IATA airline code -> name, cached in data/airlines.json."""
+    path = DATA / "airlines.json"
+    names = load(path, {})
+    if names:
+        return names
+    try:
+        for a in get_json(AIRLINES_URL, 60):
+            name = a.get("name") or (a.get("name_translations") or {}).get("en")
+            if a.get("code") and name:
+                names[a["code"]] = name
+        save(path, names)
+    except Exception as e:
+        print(f"  could not load airline names: {e}", file=sys.stderr)
+    return names
 
 
 # ---------- offers ----------
@@ -147,10 +168,11 @@ def normalize(o, origin_q):
     dest = o.get("destination") or o.get("destination_airport")
     if not price or not dest:
         return None
-    dep = (o.get("departure_at") or o.get("depart_date") or "")[:10]
-    ret = (o.get("return_at") or o.get("return_date") or "")[:10]
-    stops = max(o.get("transfers") or 0, o.get("return_transfers") or 0,
-                o.get("number_of_changes") or 0)
+    dep_at = o.get("departure_at") or o.get("depart_date") or ""
+    ret_at = o.get("return_at") or o.get("return_date") or ""
+    dep, ret = dep_at[:10], ret_at[:10]
+    out_stops = o.get("transfers") or o.get("number_of_changes") or 0
+    back_stops = o.get("return_transfers") or 0
     origin = o.get("origin") or origin_q
     return {
         "origin": origin,
@@ -160,9 +182,16 @@ def normalize(o, origin_q):
         "price": int(round(float(price))),
         "dep": dep,
         "ret": ret,
+        "dep_at": dep_at if "T" in dep_at else "",
+        "ret_at": ret_at if "T" in ret_at else "",
+        "dur_to": o.get("duration_to") or (o.get("duration") if not ret else None),
+        "dur_back": o.get("duration_back"),
         "nights": nights(dep, ret) if ret else None,
-        "stops": stops,
+        "stops": max(out_stops, back_stops),
+        "out_stops": out_stops,
+        "back_stops": back_stops,
         "airline": o.get("airline") or "",
+        "flight_number": str(o.get("flight_number") or ""),
         "link": o.get("link") or "",
     }
 
@@ -178,6 +207,10 @@ def flight_key(f):
 def google_flights(f):
     q = f"Flights from {f['origin_airport']} to {f['dest_airport']} on {f['dep']}"
     q += f" through {f['ret']}" if f["ret"] else " one way"
+    if f.get("stops") == 0:
+        q += " nonstop"
+    if f.get("airline_name"):
+        q += f" on {f['airline_name']}"
     return "https://www.google.com/travel/flights?q=" + urllib.parse.quote(q)
 
 
@@ -230,6 +263,15 @@ def update_history(history, offers, today):
             del history[k]
 
 
+def price_scale(prices, typical):
+    """Numbers for the green-to-red price bar: good below `good`, high above `high`."""
+    s = sorted(prices)
+    q = lambda p: s[min(len(s) - 1, int(p * len(s)))]
+    good = round(min(q(0.25), typical * 0.85) / 5) * 5
+    high = round(max(q(0.9), typical * 1.3) / 5) * 5
+    return {"good": int(good), "high": int(high)}
+
+
 def find_deals(offers, history, cfg):
     """A deal = at least drop_pct under the route's median price."""
     best = {}
@@ -243,7 +285,7 @@ def find_deals(offers, history, cfg):
         off = 1 - f["price"] / typical
         if off < cfg["drop_pct"]:
             continue
-        d = {**f, "typical": int(typical), "pct_off": round(off * 100)}
+        d = {**f, "typical": int(typical), "pct_off": round(off * 100), **price_scale(prices, typical)}
         k = flight_key(f)
         if k not in best or d["price"] < best[k]["price"]:
             best[k] = d
@@ -299,15 +341,15 @@ def check_watchlist(cfg, watch_state, today):
 
 # ---------- notifications ----------
 
-def notify(title, message, click):
+def notify(title, message, click, tag="airplane"):
+    """Send a push through ntfy. Options go in the URL so titles can hold any character."""
     if not NTFY_TOPIC:
         print(f"[no NTFY_TOPIC] {title}: {message}")
         return
+    qs = urllib.parse.urlencode({"title": title, "click": click, "tags": tag, "priority": "high"})
     req = urllib.request.Request(
-        "https://ntfy.sh/" + NTFY_TOPIC,
-        data=message.encode("utf-8"),
-        headers={"Title": title.encode("ascii", "ignore").decode(),
-                 "Click": click, "Tags": "airplane", "Priority": "high"},
+        f"https://ntfy.sh/{urllib.parse.quote(NTFY_TOPIC)}?{qs}",
+        data=message.encode("utf-8"), method="POST",
     )
     try:
         urllib.request.urlopen(req, timeout=20).read()
@@ -323,14 +365,57 @@ def deal_id(f):
     return f"{f['origin']}-{f['dest']}-{f['dep']}-{f['ret'] or 'ow'}"
 
 
-def enrich(f, places):
-    """Add the display fields the app needs."""
+def fmt_time(t):
+    return t.strftime("%I:%M %p").lstrip("0")
+
+
+def fmt_dur(minutes):
+    h, m = divmod(int(minutes), 60)
+    return f"{h}h {m:02d}m" if h else f"{m}m"
+
+
+def leg(start_iso, minutes, arrive_tz, frm, to, stops):
+    """One direction of the trip with local depart/arrive times."""
+    out = {"from": frm, "to": to, "stops": stops}
+    try:
+        start = dt.datetime.fromisoformat(start_iso)
+    except (TypeError, ValueError):
+        return out
+    out["date"] = start.strftime("%a, %b ") + str(start.day)
+    out["depart"] = fmt_time(start)
+    if minutes:
+        out["duration"] = fmt_dur(minutes)
+        arrive = start + dt.timedelta(minutes=int(minutes))
+        try:
+            if arrive_tz:
+                arrive = arrive.astimezone(ZoneInfo(arrive_tz))
+        except Exception:
+            pass
+        out["arrive"] = fmt_time(arrive)
+        out["next_day"] = (arrive.date() - start.date()).days
+    return out
+
+
+def enrich(f, places, airlines=None, dests=None):
+    """Add the display fields the app and the push need."""
     p = places.get(f["dest"]) or places.get(f["dest_airport"]) or {}
+    home = places.get(f["origin"]) or places.get(f["origin_airport"]) or {}
+    info = (dests or {}).get(f["dest"]) or (dests or {}).get(f["dest_airport"]) or {}
     f["id"] = deal_id(f)
-    f["dest_name"] = p.get("name") or f["dest"]
+    f["dest_name"] = info.get("name") or (p.get("name") or f["dest"]) + (
+        f", {p['country']}" if p.get("country") and p.get("country") != "United States" else "")
+    f["city"] = p.get("name") or f["dest"]
     f["country"] = p.get("country", "")
+    f["blurb"] = info.get("blurb", "")
+    f["tag"] = info.get("tag", "airplane")
     f["lat"], f["lon"] = p.get("lat"), p.get("lon")
     f["origin_name"] = city(places, f["origin"])
+    f["airline_name"] = (airlines or {}).get(f["airline"], f["airline"])
+    f["out"] = leg(f.get("dep_at"), f.get("dur_to"), p.get("tz"),
+                   f["origin_airport"], f["dest_airport"], f.get("out_stops", f["stops"]))
+    if f["ret"]:
+        f["back"] = leg(f.get("ret_at"), f.get("dur_back"), home.get("tz"),
+                        f["dest_airport"], f["origin_airport"], f.get("back_stops", f["stops"]))
     f["google"] = google_flights(f)
     f["aviasales"] = aviasales(f)
     if "pct_off" in f:
@@ -338,11 +423,25 @@ def enrich(f, places):
     return f
 
 
-def deal_text(d, names):
-    when = f"{d['dep']} to {d['ret']} ({d['nights']} nights)"
-    stops = "nonstop" if d["stops"] == 0 else f"{d['stops']} stop"
-    return (f"${d['price']} round trip, usually ~${d['typical']}. "
-            f"{when}, {stops} {d['airline']}".strip())
+def short_dates(dep, ret):
+    a, b = dt.date.fromisoformat(dep), dt.date.fromisoformat(ret)
+    end = str(b.day) if a.month == b.month else b.strftime("%b ") + str(b.day)
+    return a.strftime("%b ") + f"{a.day}\u2013{end}"
+
+
+def deal_title(d):
+    return f"${d['price']} to {d['dest_name']}"
+
+
+def deal_text(d):
+    stops = "nonstop" if d["stops"] == 0 else f"{d['stops']}-stop"
+    text = f"{short_dates(d['dep'], d['ret'])} {stops} from {d['origin_airport']}"
+    if d.get("typical"):
+        text += f", usually ${d['typical']}"
+    text += "."
+    if d.get("blurb"):
+        text += " " + d["blurb"]
+    return text
 
 
 # ---------- main ----------
@@ -361,6 +460,8 @@ def main():
     today = dt.date.today()
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     places = place_info()
+    airlines = airline_names()
+    dests = load(ROOT / "destinations.json", {})
     app = page_url()
     history = load(DATA / "history.json", {})
     alerted = load(DATA / "alerted.json", {})
@@ -381,15 +482,14 @@ def main():
         return f"{app}#deal/{f['id']}" if app else f["google"]
 
     for d in deals:
-        enrich(d, places)
+        enrich(d, places, airlines, dests)
         d["found_at"] = now
         k = flight_key(d)
         prev = alerted.get(k)
-        title = f"{d['pct_off']}% off: {d['origin']} -> {d['dest_name']}"
-        print(f"DEAL  {title}  {deal_text(d, places)}")
+        print(f"DEAL  {deal_title(d)}  {deal_text(d)}")
         if dry or (prev is not None and d["price"] > prev * (1 - REALERT_DROP)):
             continue
-        notify(title, deal_text(d, places), open_url(d))
+        notify(deal_title(d), deal_text(d), open_url(d), d["tag"])
         alerted[k] = d["price"]
         recent = [r for r in recent if r["id"] != d["id"]]
         recent.insert(0, {**d, "alerted_at": now})
@@ -399,13 +499,13 @@ def main():
         if not b:
             print(f"WATCH {w['name']}: no fares in window yet")
             continue
-        enrich(b, places)
+        enrich(b, places, airlines, dests)
+        b["lowest"] = w["lowest"]
         print(f"WATCH {w['name']}: ${b['price']} from {b['origin']} "
               f"{b['dep']} to {b['ret']} (lowest seen ${w['lowest']})")
         if w.get("alert") and not dry:
-            notify(f"Price drop: {w['name']}",
-                   f"${b['price']} from {b['origin']}, {b['dep']} to {b['ret']}"
-                   f" ({b['nights']} nights). Lowest seen so far.", open_url(b))
+            notify(f"Price drop: {deal_title(b)}",
+                   deal_text(b) + " Lowest price seen for your trip so far.", open_url(b), "chart_with_downwards_trend")
 
     if dry:
         return

@@ -17,7 +17,7 @@ To test pushes from your computer: `NTFY_TOPIC=your-topic python3 tracker.py --t
 
 ## The app
 
-The deals page is a full app: a deal feed with filters, a map, deal pages and a watchlist. Tapping a push opens that deal's page, and **Book flight** takes you to Google Flights for those exact dates. Add it to your home screen from Safari (Share → Add to Home Screen) and it opens full-screen like a normal app. Destination photos come from Wikipedia.
+The deals page is a full app: a deal feed with filters, a map, deal pages and a watchlist. Tapping a push opens that deal's page, and **Book flight** takes you to Google Flights for those exact dates. Add it to your home screen from Safari (Share → Add to Home Screen) and it opens full-screen like a normal app. Destination photos come from Wikipedia. Push titles and one-line descriptions for popular destinations live in `destinations.json`; add your own the same way.
 
 ## Tuning (`config.json`)
 
