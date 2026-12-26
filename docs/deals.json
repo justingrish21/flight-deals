@@ -26,10 +26,10 @@
    "dur_back": 129,
    "dur_to": 113,
    "flight_number": "2652",
-   "found_at": "2026-12-26T09:54+00:00",
-   "good": 160,
+   "found_at": "2026-12-26T17:39+00:00",
+   "good": 165,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20LGA%20on%202027-01-14%20through%202027-01-21%20nonstop%20on%20Frontier%20Airlines",
-   "high": 360,
+   "high": 365,
    "id": "DTT-NYC-2027-01-14-2027-01-21",
    "lat": 40.7143528,
    "link": "/search/DTW1401NYC21011?t=F917999371801799943960000113DTWLGA18005526001800560340000129LGADTW_840d447de1718816172566e2fbcc3377_7531&search_date=22122026&expected_price_uuid=01a29cde-36be-8030-6e05-b3ea02cf0b7c&static_fare_key=TY%7CP1%7CH0%7CL0%7CCH0%7CR0%7CTBC0&itinerary_key=l9OeL8LXwlud4M590RQbYA&origin_airports=0&destination_airports=1&expected_price_source=share&expected_price_currency=usd&expected_price=91",
@@ -49,14 +49,14 @@
     "to": "LGA"
    },
    "out_stops": 0,
-   "pct_off": 67,
+   "pct_off": 68,
    "price": 91,
    "ret": "2027-01-21",
    "ret_at": "2027-01-21T17:30:00-05:00",
    "steal": true,
    "stops": 0,
    "tag": "statue_of_liberty",
-   "typical": 275
+   "typical": 280
   },
   {
    "airline": "F9",
@@ -84,7 +84,7 @@
    "dur_back": 369,
    "dur_to": 164,
    "flight_number": "2714",
-   "found_at": "2026-12-26T09:54+00:00",
+   "found_at": "2026-12-26T17:39+00:00",
    "good": 155,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20MCO%20on%202027-02-04%20through%202027-02-07%20on%20Frontier%20Airlines",
    "high": 345,
@@ -142,7 +142,7 @@
    "dur_back": 322,
    "dur_to": 370,
    "flight_number": "2211",
-   "found_at": "2026-12-26T09:54+00:00",
+   "found_at": "2026-12-26T17:39+00:00",
    "good": 295,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20LAX%20on%202027-01-22%20through%202027-01-25%20on%20Frontier%20Airlines",
    "high": 460,
@@ -200,7 +200,7 @@
    "dur_back": 261,
    "dur_to": 290,
    "flight_number": "2530",
-   "found_at": "2026-12-26T09:54+00:00",
+   "found_at": "2026-12-26T17:39+00:00",
    "good": 135,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20ATL%20on%202026-12-30%20through%202027-01-04%20on%20Frontier%20Airlines",
    "high": 365,
@@ -258,7 +258,7 @@
    "dur_back": 199,
    "dur_to": 196,
    "flight_number": "4850",
-   "found_at": "2026-12-26T09:54+00:00",
+   "found_at": "2026-12-26T17:39+00:00",
    "good": 70,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20FLL%20on%202027-01-25%20through%202027-01-29%20nonstop%20on%20Frontier%20Airlines",
    "high": 170,
@@ -288,7 +288,7 @@
    "steal": true,
    "stops": 0,
    "tag": "beach_umbrella",
-   "typical": 106
+   "typical": 107
   },
   {
    "airline": "F9",
@@ -316,7 +316,7 @@
    "dur_back": 210,
    "dur_to": 192,
    "flight_number": "1835",
-   "found_at": "2026-12-26T09:54+00:00",
+   "found_at": "2026-12-26T17:39+00:00",
    "good": 55,
    "google": "https://www.google.com/travel/flights?q=Flights%20from%20DTW%20to%20MIA%20on%202027-03-01%20through%202027-03-04%20nonstop%20on%20Frontier%20Airlines",
    "high": 360,
@@ -1713,7 +1713,7 @@
    "typical": 509
   }
  ],
- "updated": "2026-12-26T09:54+00:00",
+ "updated": "2026-12-26T17:39+00:00",
  "watch": [
   {
    "best": null,
